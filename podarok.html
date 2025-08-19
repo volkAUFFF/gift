@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Подарок для Каролины</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111827; /* slate-900 */
+      --muted: #6b7280; /* gray-500 */
+      --accent: #ef4444; /* red-500 */
+      --shadow: 0 20px 40px rgba(0,0,0,.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    .wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(460px, 92vw);
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    /* Gift image container */
+    .gift {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1; /* square */
+      position: relative;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      background: #fff;
+      overflow: hidden;
+      transform: translateY(-120%);
+      animation: drop-in 1.1s cubic-bezier(.18,.89,.32,1.28) .25s forwards;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .hint { color: var(--muted); font-size: 1.05rem; }
+    .hint strong { color: var(--text); }
+
+    .gift:hover .pulse { animation: pulse 1.2s ease-in-out infinite; }
+
+    @keyframes drop-in {
+      0% { transform: translateY(-120%) scale(.9); opacity: 0; }
+      60% { transform: translateY(8%) scale(1.02); opacity: 1; }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes pulse {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .msg {
+      font-size: clamp(18px, 3.4vw, 24px);
+      line-height: 1.4;
+      max-width: 720px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all .6s ease;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .show .msg { display: block; opacity: 1; transform: translateY(0); }
+    .show .hint { display: none; }
+
+    /* Optional confetti dots */
+    .confetti {
+      position: absolute; inset: 0; pointer-events: none;
+    }
+    .dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; opacity: 0; }
+    .dot.run { animation: pop .9s ease forwards; }
+    @keyframes pop {
+      0% { transform: translate(0,0) scale(.5); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+    }
+
+    /* Accessibility helpers */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="stage" id="stage">
+      <button class="gift" id="giftBtn" aria-label="Открыть подарок">
+        <!-- If внешний IMG загрузится — покажем его; иначе SVG-фолбэк отрисует подарок -->
+        <img id="giftImg" alt="Подарок" class="pulse" style="width: 72%; height: auto; object-fit: contain;" />
+        <div class="confetti" aria-hidden="true" id="confetti"></div>
+      </button>
+
+      <p class="hint"><strong>тыкни</strong> на подарок) 🩷</p>
+
+      <section class="msg" id="message" role="alert" aria-live="polite">
+        каролина, ты моя самая хорошая, я люблю тебя. я хочу с тобой жить до конца,
+        и го на речку мая гарячая, пашалим))). я кодер да, вот так вот
+      </section>
+
+      <p class="sr-only" id="helper">На пк нажми тут ентер, или спейс</p>
+    </main>
+  </div>
+
+  <script>
+    // === Настройка картинки ===
+    // Можно поставить прямую ссылку на изображение с вашей страницы:
+    // Пример: const GIFT_IMG = "https://foni.papik.pro/uploads/posts/2021-12/1639169999_39-podarok-risunok-40.png";
+    // Если ссылка не картинка или не загрузится — включится SVG-фолбэк.
+    const GIFT_IMG = "https://foni.papik.pro/6667-narisovannye-podarki.html"; // ← замените на прямую ссылку на .png/.jpg
+
+    const giftImg = document.getElementById('giftImg');
+    const giftBtn = document.getElementById('giftBtn');
+    const stage = document.getElementById('stage');
+    const msg = document.getElementById('message');
+    const confetti = document.getElementById('confetti');
+
+    // Пытаемся загрузить внешнюю картинку
+    function useSvgFallback() {
+      const svg = `<svg class="pulse" width="260" height="260" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <filter id="shadow"><feDropShadow dx="0" dy="8" stdDeviation="6" flood-opacity=".18"/></filter>
+        </defs>
+        <rect x="35" y="90" width="190" height="140" rx="18" fill="#ff4d4f" filter="url(#shadow)"/>
+        <rect x="120" y="90" width="20" height="140" fill="#ffd54f"/>
+        <rect x="35" y="120" width="190" height="20" fill="#ffd54f"/>
+        <path d="M70 95c-10-30 40-55 55-18 15-37 65-12 55 18" fill="#ff4d4f"/>
+        <path d="M88 65c0 10 9 18 20 18s20-8 20-18-9-18-20-18-20 8-20 18z" fill="#ffd54f"/>
+        <path d="M134 65c0 10 9 18 20 18s20-8 20-18-9-18-20-18-20 8-20 18z" fill="#ffd54f"/>
+      </svg>`;
+      giftBtn.insertAdjacentHTML('afterbegin', svg);
+      if (giftImg) giftImg.remove();
+    }
+
+    if (GIFT_IMG && /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(GIFT_IMG)) {
+      giftImg.src = GIFT_IMG;
+      giftImg.addEventListener('error', useSvgFallback, { once: true });
+    } else {
+      useSvgFallback();
+    }
+
+    // Конфетти при клике
+    function burstConfetti(container, count = 40) {
+      container.innerHTML = '';
+      const rect = container.getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot run';
+        d.style.left = (rect.width / 2) + 'px';
+        d.style.top = (rect.height / 2) + 'px';
+        const dx = (Math.random() * 2 - 1) * 180 + 'px';
+        const dy = (Math.random() * 2 - 1) * 140 + 'px';
+        d.style.setProperty('--dx', dx);
+        d.style.setProperty('--dy', dy);
+        d.style.background = ['#f87171','#fbbf24','#34d399','#60a5fa','#a78bfa','#f472b6'][Math.floor(Math.random()*6)];
+        container.appendChild(d);
+      }
+    }
+
+    function reveal() {
+      stage.classList.add('show');
+      burstConfetti(confetti);
+      giftBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    giftBtn.addEventListener('click', reveal);
+    giftBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); }
+    });
+  </script>
+</body>
+</html>
